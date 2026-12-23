@@ -19,10 +19,13 @@ impl App {
         let i = &self.wall.img;
         let n = (i.w * (i.h / 36).max(1)).max(1);
         let lum: u64 = i.px[..(n * 4).min(i.px.len())].chunks_exact(4).step_by(5).map(|p| p[0] as u64 * 11 + p[1] as u64 * 59 + p[2] as u64 * 30).sum::<u64>() * 5 / n as u64 / 100;
-        let ink = if lum > 165 { [0.0, 0.0, 0.0, 0.88] } else { w(0.95) };
+        let b = self.bar_col;
+        let light = if b[3] > 0.5 { b[0] * 0.30 + b[1] * 0.59 + b[2] * 0.11 > 0.6 } else { lum > 165 };
+        let ink = if light { [0.0, 0.0, 0.0, 0.88] } else { w(0.95) };
         let hov = alpha(ink, 0.13);
         // almost invisible, but it makes the whole strip take the mouse
-        c.fill(r(0.0, 0.0, c.w, c.h), 0.0, if lum > 165 { w(0.10) } else { [0.0, 0.0, 0.0, 0.10] });
+        c.fill(r(0.0, 0.0, c.w, c.h), 0.0, if light { w(0.10) } else { [0.0, 0.0, 0.0, 0.10] });
+        c.fill(r(0.0, 0.0, c.w, c.h), 0.0, b);
         let mid = BAR / 2.0;
         let item = |c: &mut C, x: f32, wd: f32, a: Act| {
             let q = r(x, 0.0, wd, BAR);

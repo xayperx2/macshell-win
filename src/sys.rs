@@ -168,6 +168,69 @@ pub fn fullscreen(sw: i32, sh: i32) -> bool {
     }
 }
 
+/// The front maximised window of the main monitor, 0 when there is none.
+pub fn maximised(sw: i32) -> isize {
+    unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
+        let out = &mut *(l.0 as *mut (i32, isize));
+        if !IsWindowVisible(h).as_bool() || !IsZoomed(h).as_bool() || IsIconic(h).as_bool() || GetWindowTextLengthW(h) == 0 {
+            return true.into();
+        }
+        let mut cloaked = 0u32;
+        let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut _ as _, 4);
+        let mut q = RECT::default();
+        let _ = GetWindowRect(h, &mut q);
+        let mid = (q.left + q.right) / 2;
+        if cloaked != 0 || mid < 0 || mid >= out.0 || q.top > 60 || q.bottom < 0 {
+            return true.into();
+        }
+        out.1 = h.0 as isize;
+        false.into()
+    }
+    let mut v = (sw, 0isize);
+    unsafe {
+        // stopping early is reported as an error
+        let _ = EnumWindows(Some(each), LPARAM(&mut v as *mut _ as isize));
+    }
+    v.1
+}
+/// Something else covers the whole screen (Islet's region picker): what is seen is not the window's colour.
+pub fn covered(sw: i32, sh: i32, by_other_than: isize) -> bool {
+    unsafe {
+        let f = GetForegroundWindow();
+        let mut q = RECT::default();
+        let _ = GetWindowRect(f, &mut q);
+        f.0 as isize != by_other_than && !is_desktop(f) && q.left <= 0 && q.top <= 0 && q.right >= sw && q.bottom >= sh
+    }
+}
+/// The main colour of a thin strip of the screen: the most frequent one, so tabs, buttons and text do not count.
+pub fn strip_color(y: i32, sw: i32) -> Option<[f32; 3]> {
+    unsafe {
+        let s = GetDC(None);
+        let d = CreateCompatibleDC(Some(s));
+        let b = CreateCompatibleBitmap(s, sw, 2);
+        let old = SelectObject(d, b.into());
+        let ok = BitBlt(d, 0, 0, sw, 2, Some(s), 0, y, SRCCOPY).is_ok();
+        SelectObject(d, old);
+        let i = from_hbitmap(b);
+        let _ = DeleteObject(b.into());
+        let _ = DeleteDC(d);
+        ReleaseDC(None, s);
+        i.filter(|_| ok).map(|i| main_color(&i.px))
+    }
+}
+pub fn main_color(px: &[u8]) -> [f32; 3] {
+    let mut bins = std::collections::HashMap::<u16, [u32; 4]>::new();
+    for p in px.chunks_exact(4) {
+        let e = bins.entry((p[2] as u16 >> 4) << 8 | (p[1] as u16 >> 4) << 4 | p[0] as u16 >> 4).or_default();
+        for (k, v) in [p[2] as u32, p[1] as u32, p[0] as u32, 1].into_iter().enumerate() {
+            e[k] += v;
+        }
+    }
+    let m = bins.into_values().max_by_key(|e| e[3]).unwrap_or([0, 0, 0, 1]);
+    let n = m[3] as f32 * 255.0;
+    [m[0] as f32 / n, m[1] as f32 / n, m[2] as f32 / n]
+}
+
 /// Makes room for Islet, the "dynamic island" at the top of the screen. It places itself under the strip
 /// reserved for our bar; its home is the very edge, over the empty middle of the bar. Islet takes a move from
 /// outside as its new place and does not save it. An island the user put elsewhere is left alone.

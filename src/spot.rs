@@ -431,6 +431,15 @@ mod tests {
         assert_eq!(bg::clean("Track - Remix", "Artist"), ("Artist".into(), "Track - Remix".into()));
     }
     #[test]
+    fn bar_color() {
+        // a white strip with some dark text and a red button
+        let mut px = [250u8, 251, 252, 255].repeat(700);
+        px.extend([20u8, 20, 20, 255].repeat(200));
+        px.extend([0u8, 0, 255, 255].repeat(100));
+        let c = sys::main_color(&px);
+        assert!((c[0] * 255.0 - 252.0).abs() < 0.5 && (c[2] * 255.0 - 250.0).abs() < 0.5, "{c:?}");
+    }
+    #[test]
     fn search_order() {
         assert!(score("Firefox", "fire") < score("Mozilla Firefox", "fire"));
         assert!(score("Mozilla Firefox", "fire") < score("Wildfire", "fire"));

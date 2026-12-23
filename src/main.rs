@@ -202,6 +202,11 @@ pub struct App {
     pub awake: bool,
     pub layout: String,
     pub battery: Option<(u8, bool)>,
+    /// colour of the bar now and where it goes; alpha 0 is the clear bar
+    pub bar_col: Rgba,
+    bar_to: Rgba,
+    bar_win: isize,
+    bar_n: u32,
     pub minute: u16,
     pub active: Option<sys::Task>,
     pub active_name: String,
@@ -380,6 +385,7 @@ fn run() {
         line: Anim::at(0.0), w_lyrics: Anim::at(0.0),
         vol: 0.5, mute: false, bright: None, net: Default::default(), wx: None, notes: None,
         dark: sys::dark_mode(), awake: false, layout: sys::layout(), battery: sys::battery(), minute: 99,
+        bar_col: [0.0; 4], bar_to: [0.0; 4], bar_win: 0, bar_n: 0,
         active: None, active_name: String::new(), names: Default::default(), icons: Default::default(), thumbs: Default::default(),
         dock: Default::default(), spot: Default::default(), menu: vec![], lock: Default::default(), prefs: Default::default(),
         pressed: None, grab: (0, 0), peek: None, hidden: false, timer: 0, paste: None, hotkey: "",
@@ -417,6 +423,9 @@ impl App {
         job(|| post(Bg::Net(sys::net())));
         self.refresh_tasks();
         self.beat();
+        unsafe {
+            SetTimer(Some(self.hub), 4, 300, None);
+        }
     }
 
     pub fn px(&self, v: f32) -> i32 {
@@ -650,6 +659,15 @@ impl App {
             self.dirty(K::Dock);
             on = true;
         }
+        if self.bar_col != self.bar_to {
+            let k = if eco { 1.0 } else { 1.0 - (-dt * 11.0).exp() };
+            let far = (0..4).map(|i| (self.bar_to[i] - self.bar_col[i]).abs()).fold(0.0, f32::max);
+            for i in 0..4 {
+                self.bar_col[i] = if far < 0.006 { self.bar_to[i] } else { self.bar_col[i] + (self.bar_to[i] - self.bar_col[i]) * k };
+            }
+            self.dirty(K::Bar);
+            on = true;
+        }
         let a = self.line.step(dt, eco);
         let b = self.w_lyrics.step(dt, eco);
         if a || b {
@@ -767,6 +785,38 @@ impl App {
                 self.save_at = None;
                 conf::save(&self.conf);
             }
+        }
+    }
+
+    /// Looks which window is maximised and what colour its upper edge has.
+    fn bar_look(&mut self) {
+        if self.hidden || self.is_open(K::Lock) {
+            return;
+        }
+        let m = if self.conf.bar_adapt { sys::maximised(self.sw) } else { 0 };
+        self.bar_n += 1;
+        if m != self.bar_win {
+            self.bar_win = m;
+            self.bar_n = 0;
+        }
+        if m == 0 {
+            // keeps the colour while it fades away
+            self.bar_to = [self.bar_col[0], self.bar_col[1], self.bar_col[2], 0.0];
+            return;
+        }
+        // often while the window is still unfolding, then about once a second: the page or the tab may change
+        if self.bar_n > 3 && self.bar_n % 4 != 0 {
+            return;
+        }
+        let popup = [K::Cc, K::Spot, K::Menu, K::Notes].iter().any(|k| self.wins.contains_key(k));
+        if popup || sys::covered(self.sw, self.sh, m) {
+            return;
+        }
+        if let Some(c) = sys::strip_color(self.px(panels::BAR) + 2, self.sw) {
+            if self.bar_col[3] < 0.02 {
+                self.bar_col = [c[0], c[1], c[2], self.bar_col[3]];
+            }
+            self.bar_to = [c[0], c[1], c[2], 1.0];
         }
     }
 
@@ -935,6 +985,7 @@ impl App {
                 }
                 self.refresh_tasks();
             }
+            WM_TIMER if wp == 4 => self.bar_look(),
             WM_TIMER if wp == 3 => {
                 unsafe {
                     let _ = KillTimer(Some(self.hub), 3);

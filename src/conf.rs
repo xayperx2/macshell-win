@@ -18,6 +18,8 @@ pub struct Conf {
     pub dock_running: bool,
     pub pins: Option<Vec<String>>,
     pub h24: bool,
+    /// the bar takes the colour of a maximised window
+    pub bar_adapt: bool,
     pub bar_date: bool,
     pub bar_media: bool,
     pub bar_vol: bool,
@@ -54,7 +56,7 @@ impl Default for Conf {
         Conf {
             hide_taskbar: true, eco: 0, accent: 0, tint: 0.30,
             dock: true, dock_size: 48.0, dock_mag: 1.5, dock_zoom: true, dock_autohide: false, dock_running: true, pins: None,
-            h24: true, bar_date: true, bar_media: true, bar_vol: true, bar_net: true, bar_lang: true, bar_bell: true,
+            h24: true, bar_adapt: true, bar_date: true, bar_media: true, bar_vol: true, bar_net: true, bar_lang: true, bar_bell: true,
             cc_media: true, cc_bt: true, cc_bright: true, cc_round: true,
             w_weather: true, w_calendar: true, w_clock: true, w_player: true, wpos: [None; 4],
             city: String::new(), fahrenheit: false,

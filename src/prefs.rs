@@ -205,6 +205,7 @@ impl App {
                 p.flag("Показывать открытые программы", "", f.dock_running, |c| &mut c.dock_running);
             }
             3 => {
+                p.flag("Цвет под окно", "Когда окно развёрнуто, строка меню берёт цвет его верхнего края", f.bar_adapt, |c| &mut c.bar_adapt);
                 p.flag("Дата", "", f.bar_date, |c| &mut c.bar_date);
                 p.flag("Музыка", "Щелчок ставит на паузу", f.bar_media, |c| &mut c.bar_media);
                 p.flag("Раскладка", "", f.bar_lang, |c| &mut c.bar_lang);

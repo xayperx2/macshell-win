@@ -1,6 +1,6 @@
 [package]
 name = "macshell"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "macOS-style shell for Windows: menu bar, dock, control center, spotlight, widgets, lock screen"
 license = "MIT"
