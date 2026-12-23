@@ -31,7 +31,21 @@ const GAP: f32 = 5.0;
 const LOW: f32 = 6.0;
 
 impl App {
-    pub fn make_dock(&mut self) {
+    /// Creates or removes the dock as the settings say, and fits it to them.
+    pub fn dock_apply(&mut self) {
+        match (self.conf.dock, self.wins.contains_key(&K::DockIn)) {
+            (true, false) => self.make_dock(),
+            (true, true) => self.dock_place(),
+            (false, true) => {
+                sys::unreserve(self.wins[&K::DockIn].hwnd);
+                self.drop_win(K::Dock);
+                self.drop_win(K::DockIn);
+                self.dock = Dock { items: std::mem::take(&mut self.dock.items), ..Default::default() };
+            }
+            _ => {}
+        }
+    }
+    fn make_dock(&mut self) {
         let (w, h) = (self.dw(), 230.0);
         self.make(K::Dock, 0.0, self.dh() - h, w, h);
         self.make(K::DockIn, 0.0, self.dh() - 4.0, w, 4.0);

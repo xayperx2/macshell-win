@@ -10,6 +10,7 @@ pub struct Conf {
     pub eco: u32,
     pub accent: u32,
     pub tint: f32,
+    pub dock: bool,
     pub dock_size: f32,
     pub dock_mag: f32,
     pub dock_zoom: bool,
@@ -52,7 +53,7 @@ impl Default for Conf {
     fn default() -> Self {
         Conf {
             hide_taskbar: true, eco: 0, accent: 0, tint: 0.30,
-            dock_size: 48.0, dock_mag: 1.5, dock_zoom: true, dock_autohide: false, dock_running: true, pins: None,
+            dock: true, dock_size: 48.0, dock_mag: 1.5, dock_zoom: true, dock_autohide: false, dock_running: true, pins: None,
             h24: true, bar_date: true, bar_media: true, bar_vol: true, bar_net: true, bar_lang: true, bar_bell: true,
             cc_media: true, cc_bt: true, cc_bright: true, cc_round: true,
             w_weather: true, w_calendar: true, w_clock: true, w_player: true, wpos: [None; 4],

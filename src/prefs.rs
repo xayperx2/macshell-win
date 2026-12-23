@@ -197,6 +197,7 @@ impl App {
                 p.c.switch(q.x + q.w - 50.0, q.cy(), self.dark, p.accent, Act::Dark);
             }
             DOCK => {
+                p.flag("Показывать Dock", "Без него окна переключаются панелью задач Windows или Spotlight", f.dock, |c| &mut c.dock);
                 p.num("Размер значков", f.dock_size, 32.0, 72.0, format!("{:.0}", f.dock_size), |c| &mut c.dock_size);
                 p.flag("Увеличение при наведении", if self.eco() { "В лёгком режиме выключено" } else { "" }, f.dock_zoom, |c| &mut c.dock_zoom);
                 p.num("Сила увеличения", f.dock_mag, 1.1, 2.0, format!("{:.1}×", f.dock_mag), |c| &mut c.dock_mag);

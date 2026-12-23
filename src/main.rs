@@ -404,7 +404,7 @@ impl App {
         }
         load_wall(sys::wallpaper(), self.sw as usize, self.sh as usize);
         self.make_bar();
-        self.make_dock();
+        self.dock_apply();
         self.make_widgets();
         if self.conf.hide_taskbar {
             sys::taskbar_hide();
@@ -1169,7 +1169,7 @@ impl App {
     pub fn applied(&mut self, done: bool) {
         self.dirty_all();
         if done {
-            self.dock_place();
+            self.dock_apply();
             self.make_widgets();
         }
     }
