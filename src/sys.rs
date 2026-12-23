@@ -159,8 +159,40 @@ pub fn fullscreen(sw: i32, sh: i32) -> bool {
         }
         let mut q = RECT::default();
         let _ = GetWindowRect(f, &mut q);
+        // Islet's region picker covers the screen too, but it is not a game
+        if exe_of(f).to_lowercase().ends_with("\\islet.exe") {
+            return false;
+        }
         q.left <= 0 && q.top <= 0 && q.right >= sw && q.bottom >= sh && !IsZoomed(f).as_bool()
             || (q.left == 0 && q.top == 0 && q.right == sw && q.bottom == sh)
+    }
+}
+
+/// Makes room for Islet, the "dynamic island" at the top of the screen. It places itself under the strip
+/// reserved for our bar; its home is the very edge, over the empty middle of the bar. Islet takes a move from
+/// outside as its new place and does not save it. An island the user put elsewhere is left alone.
+pub fn yield_to_island(bar: HWND, px: i32, sw: i32) {
+    unsafe {
+        let Ok(h) = FindWindowW(w!("Tauri Window"), w!("Islet")) else { return };
+        if !IsWindowVisible(h).as_bool() || !exe_of(h).to_lowercase().ends_with("\\islet.exe") {
+            return;
+        }
+        let f = SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+        let mut q = RECT::default();
+        let _ = GetWindowRect(h, &mut q);
+        let dragging = GetAsyncKeyState(VK_LBUTTON.0 as i32) < 0;
+        if q.top == px && q.left < sw && q.right > 0 && !dragging {
+            let _ = SetWindowPos(h, None, q.left, 0, 0, 0, f | SWP_NOZORDER);
+        }
+        // the bar goes right below the island when it is found above it
+        let mut up = GetWindow(h, GW_HWNDPREV);
+        while let Ok(o) = up {
+            if o == bar {
+                let _ = SetWindowPos(bar, Some(h), 0, 0, 0, 0, f | SWP_NOMOVE);
+                break;
+            }
+            up = GetWindow(o, GW_HWNDPREV);
+        }
     }
 }
 

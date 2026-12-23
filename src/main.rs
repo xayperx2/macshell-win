@@ -394,7 +394,7 @@ impl App {
             RegisterShellHookWindow(self.hub).ok().ok();
             let _ = windows::Win32::System::DataExchange::AddClipboardFormatListener(self.hub);
             self.hotkey = "—";
-            for (m, k, name) in [(MOD_ALT, VK_SPACE, "Alt+Пробел"), (MOD_CONTROL | MOD_ALT, VK_SPACE, "Ctrl+Alt+Пробел"), (MOD_CONTROL | MOD_SHIFT, VK_SPACE, "Ctrl+Shift+Пробел")] {
+            for (m, k, name) in [(MOD_ALT, VK_SPACE, "Alt+Пробел"), (MOD_CONTROL | MOD_ALT, VK_SPACE, "Ctrl+Alt+Пробел")] {
                 if RegisterHotKey(Some(self.hub), 1, m | MOD_NOREPEAT, k.0 as u32).is_ok() {
                     self.hotkey = name;
                     break;
@@ -735,6 +735,9 @@ impl App {
         if self.hidden {
             return;
         }
+        if let Some(w) = self.wins.get(&K::Bar) {
+            sys::yield_to_island(w.hwnd, self.px(panels::BAR), self.sw);
+        }
         if self.media.playing {
             for k in [K::Lock, K::Cc] {
                 self.dirty(k);
@@ -932,6 +935,12 @@ impl App {
                 }
                 self.refresh_tasks();
             }
+            WM_TIMER if wp == 3 => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hub), 3);
+                }
+                self.spot.clip_changed(self.hub);
+            }
             WM_HOTKEY if wp == 1 => {
                 if self.is_open(K::Spot) {
                     self.close(K::Spot)
@@ -941,8 +950,11 @@ impl App {
             }
             WM_HOTKEY => self.show_lock(),
             WM_CLIPBOARDUPDATE => {
+                // later than everybody else: the clipboard can be open in one program at a time
                 if self.conf.clip {
-                    self.spot.clip_changed(self.hub)
+                    unsafe {
+                        SetTimer(Some(self.hub), 3, 400, None);
+                    }
                 }
             }
             WM_DISPLAYCHANGE => {
