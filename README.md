@@ -12,7 +12,12 @@
 |---|---|
 | ![Виджеты](docs/widgets.png) | ![Spotlight](docs/spotlight.png)<br>![Dock](docs/dock.png) |
 
-## Запуск
+## Скачать
+
+Готовый `macshell.exe` лежит в [Releases](https://github.com/xayperx2/macshell-win/releases/latest). Установка не нужна.
+Файл без цифровой подписи, поэтому SmartScreen может предупредить: «Подробнее» → «Выполнить в любом случае».
+
+## Сборка и команды
 
 Нужны Windows 10/11 и [Rust](https://rustup.rs) с инструментами MSVC.
 
